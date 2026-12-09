@@ -218,6 +218,9 @@ type combinedconfigSpec struct {
 func (c *configSpec) sourcer(provider ConfigProvider) (DHCPServerSourcer, error) {
 	// Load the DHCPServerSourcer implementation
 	sourcerInfo := strings.Split(c.HostSourcer, ":")
+	if len(sourcerInfo) < 2 {
+		return nil, fmt.Errorf("'%s' is not a valid host_sourcer, expected <type>:<args>", c.HostSourcer)
+	}
 	sourcerType := sourcerInfo[0]
 	stable := sourcerInfo[1]
 	rc := ""
@@ -266,12 +269,10 @@ func (c *configSpec) algorithm(provider ConfigProvider) (DHCPBalancingAlgorithm,
 		for k := range algorithms {
 			supported = append(supported, k)
 		}
-		glog.Fatalf(
+		return nil, fmt.Errorf(
 			"'%s' is not a supported balancing algorithm. "+
 				"Supported balancing algorithms are: %v",
 			c.AlgorithmName, supported)
-		return nil, fmt.Errorf(
-			"'%s' is not a supported balancing algorithm", c.AlgorithmName)
 	}
 	lb.SetRCRatio(c.RCRatio)
 	return lb, nil
