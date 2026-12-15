@@ -12,6 +12,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 )
 
 func Test_ThrottleArgs(t *testing.T) {
@@ -174,4 +176,95 @@ func Test_ThrottleCacheRateFail(t *testing.T) {
 	}
 
 	t.Fatalf("Throttling didn't work for cache rate limiting")
+}
+
+func TestThrottleSetRate(t *testing.T) {
+	const key = "test_key"
+
+	throttle, err := NewThrottle(16, -1, 1)
+	require.NoError(t, err)
+	ok, err := throttle.OK(key)
+	require.NoError(t, err)
+	require.True(t, ok)
+	ok, err = throttle.OK(key)
+	require.Error(t, err)
+	require.False(t, ok)
+
+	throttle.setRate(1000)
+	time.Sleep(10 * time.Millisecond)
+	ok, err = throttle.OK(key)
+	require.NoError(t, err)
+	require.True(t, ok, "New rate was not applied to cached key")
+
+	throttle.setRate(1)
+	ok, err = throttle.OK(key)
+	require.NoError(t, err)
+	require.True(t, ok)
+	ok, err = throttle.OK(key)
+	require.Error(t, err)
+	require.False(t, ok, "Lower rate was not applied to cached key")
+}
+
+func TestThrottleSetRateReenable(t *testing.T) {
+	const key = "test_key"
+	tests := []struct {
+		name         string
+		disabledRate int
+	}{
+		{name: "zero", disabledRate: 0},
+		{name: "negative", disabledRate: -1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The first request leaves one token available in the cached limiter.
+			throttle, err := NewThrottle(16, -1, 2)
+			require.NoError(t, err)
+			ok, err := throttle.OK(key)
+			require.NoError(t, err)
+			require.True(t, ok)
+
+			throttle.setRate(tt.disabledRate)
+			ok, err = throttle.OK(key)
+			require.NoError(t, err)
+			require.True(t, ok)
+
+			throttle.setRate(1)
+			ok, err = throttle.OK(key)
+			require.NoError(t, err, "Re-enabling throttling must not discard the available token")
+			require.True(t, ok)
+		})
+	}
+}
+
+func TestThrottleSetRateConcurrent(t *testing.T) {
+	const key = "test_key"
+
+	throttle, err := NewThrottle(16, -1, 1)
+	require.NoError(t, err)
+	ok, err := throttle.OK(key)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	done := make(chan struct{})
+	go func() {
+		for i := range 100 {
+			throttle.setRate(i%2 + 1)
+		}
+		throttle.setRate(1000)
+		close(done)
+	}()
+	for range 100 {
+		ok, err := throttle.OK(key)
+		if ok {
+			require.NoError(t, err)
+		} else {
+			require.Error(t, err)
+		}
+	}
+	<-done
+
+	time.Sleep(10 * time.Millisecond)
+	ok, err = throttle.OK(key)
+	require.NoError(t, err)
+	require.True(t, ok, "Final rate was not applied to cached key after concurrent updates")
 }
