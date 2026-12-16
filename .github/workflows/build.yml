@@ -18,6 +18,15 @@ jobs:
           go-version: 1.27
       - name: Fetch Dependencies
         run: go get -v ./...
+      # Fuzzing: `go test -fuzz` runs a single target per invocation, so iterate
+      # over every fuzz function in each package (a package may define several).
+      - name: Fuzz
+        run: |
+          for pkg in ./lib/; do
+            for f in $(go test -list='^Fuzz' "$pkg" | grep '^Fuzz'); do
+              go test -v -fuzz="^${f}$" -fuzztime=10s "$pkg"
+            done
+          done
       - name: Run Tests
         run: go test -v -coverprofile=coverage.txt -covermode=atomic ./...
       - name: Upload coverage to Codecov
