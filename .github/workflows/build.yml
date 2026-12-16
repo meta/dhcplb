@@ -15,4 +15,8 @@ jobs:
       - name: Fetch Dependencies
         run: go get -v ./...
       - name: Run Tests
-        run: go test -v ./...
+        run: go test -v -coverprofile=coverage.txt -covermode=atomic ./...
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

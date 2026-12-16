@@ -1,3 +1,10 @@
+[![lint](https://github.com/meta/dhcplb/actions/workflows/lint.yml/badge.svg)](https://github.com/meta/dhcplb/actions/workflows/lint.yml)
+[![test](https://github.com/meta/dhcplb/actions/workflows/build.yml/badge.svg)](https://github.com/meta/dhcplb/actions/workflows/build.yml)
+[![codecov](https://codecov.io/gh/meta/dhcplb/branch/main/graph/badge.svg)](https://codecov.io/gh/meta/dhcplb)
+![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/meta/dhcplb)
+[![GoDoc](https://pkg.go.dev/badge/github.com/meta/dhcplb?status.svg)](https://pkg.go.dev/github.com/meta/dhcplb?tab=doc)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 # What is dhcplb?
 
 `dhcplb` is Facebook's implementation of:
