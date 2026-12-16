@@ -1,6 +1,6 @@
 module github.com/meta/dhcplb
 
-go 1.22
+go 1.27.0
 
 require (
 	github.com/fsnotify/fsnotify v1.6.0

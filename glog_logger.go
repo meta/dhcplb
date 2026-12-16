@@ -44,7 +44,8 @@ func (l glogLogger) Log(msg dhcplb.LogMessage) error {
 	}
 
 	if msg.Packet != nil {
-		if msg.Version == 4 {
+		switch msg.Version {
+		case 4:
 			packet, err := dhcpv4.FromBytes(msg.Packet)
 			if err != nil {
 				glog.Errorf("Error decoding DHCPv4 packet: %s", err)
@@ -54,7 +55,7 @@ func (l glogLogger) Log(msg dhcplb.LogMessage) error {
 			sample["xid"] = packet.TransactionID.String()
 			sample["giaddr"] = packet.GatewayIPAddr.String()
 			sample["client_mac"] = packet.ClientHWAddr.String()
-		} else if msg.Version == 6 {
+		case 6:
 			packet, err := dhcpv6.FromBytes(msg.Packet)
 			if err != nil {
 				glog.Errorf("Error decoding DHCPv6 packet: %s", err)
